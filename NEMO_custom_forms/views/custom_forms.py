@@ -158,7 +158,11 @@ def custom_forms(request, custom_form_template_id=None):
             CustomForm.objects.filter(cancelled=False)
             .filter(template=selected_template)
             .select_related("creator", "template")
-            .prefetch_related("customformdocuments_set", "template__customformaction_set", "customformactionrecord_set")
+            .prefetch_related(
+                "customformdocuments_set",
+                "template__customformaction_set",
+                "customformactionrecord_set__action_taken_by",
+            )
         )
 
     filter_form = CustomFormFilterForm(request.GET, actions=selected_template.customformaction_set.all())

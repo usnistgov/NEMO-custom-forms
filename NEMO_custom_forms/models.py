@@ -46,6 +46,7 @@ from django.template import Context, Template
 from django.template.defaultfilters import yesno
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 
@@ -366,7 +367,7 @@ class CustomFormAction(BaseModel):
         return []
 
     def pending_status(self):
-        return f"{self.name or self.get_action_type_display().lower()} by {self.get_role_display()}"
+        return f"{self.label} by {self.get_role_display()}"
 
     @property
     def label(self):
@@ -756,7 +757,24 @@ class CustomForm(BaseModel):
         result = '<div class="progress" style="margin-bottom: 0;">'
         if self.status in self.FormStatus.finished():
             color = "success" if self.status == self.FormStatus.CLOSED else "danger"
-            result += f'<div class="progress-bar progress-bar-{color}" role="progressbar" aria-valuenow="1" aria-valuemin="0" aria-valuemax="1" style="width: 100%;">{self.get_status_display()}</div>'
+            action_records = self.customformactionrecord_set.all()
+            latest_action_record = max(action_records, key=lambda record: record.action_time, default=None)
+            if latest_action_record:
+                result += format_html(
+                    '<div class="progress-bar progress-bar-{}" role="progressbar" aria-valuenow="1" '
+                    'aria-valuemin="0" aria-valuemax="1" style="width: 100%;" title="{}">{}</div>',
+                    color,
+                    f"{self.get_status_display()} by {latest_action_record.action_taken_by.get_name()} on "
+                    f"{format_datetime(latest_action_record.action_time, 'SHORT_DATETIME_FORMAT')}",
+                    self.get_status_display(),
+                )
+            else:
+                result += format_html(
+                    '<div class="progress-bar progress-bar-{}" role="progressbar" aria-valuenow="1" '
+                    'aria-valuemin="0" aria-valuemax="1" style="width: 100%;">{}</div>',
+                    color,
+                    self.get_status_display(),
+                )
         else:
             # This is done on purpose (ordering by rank) so we can leverage prefetch_related in the custom_forms view
             actions = self.template.customformaction_set.all()
@@ -771,7 +789,24 @@ class CustomForm(BaseModel):
                 color = "info progress-bar-striped" if index < number_of_actions_recorded else "default"
                 if template_action == next_action:
                     color = "warning progress-bar-striped active"
-                result += f'<div class="progress-bar-custom-form-status progress-bar progress-bar-{color}" role="progressbar" aria-valuenow="{index+1}" aria-valuemin="0" aria-valuemax="{number_of_actions}" style="width: {progress_width}%;" title="{template_action.pending_status()}">{template_action.label}</div>'
+                action_record = self.get_action_record_for_rank(template_action.rank)
+                tooltip = (
+                    f"{action_record.label} completed by {action_record.action_taken_by.get_name()} on "
+                    f"{format_datetime(action_record.action_time, 'SHORT_DATETIME_FORMAT')}"
+                    if action_record
+                    else template_action.pending_status()
+                )
+                result += format_html(
+                    '<div class="progress-bar-custom-form-status progress-bar progress-bar-{}" '
+                    'role="progressbar" aria-valuenow="{}" aria-valuemin="0" aria-valuemax="{}" '
+                    'style="width: {}%;" title="{}">{}</div>',
+                    color,
+                    index + 1,
+                    number_of_actions,
+                    progress_width,
+                    tooltip,
+                    template_action.label,
+                )
         result += "</div>"
         return mark_safe(result)
 
