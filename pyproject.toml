@@ -1,6 +1,6 @@
 [project]
 name = "NEMO-custom-forms"
-version = "1.5.2"
+version = "1.5.3"
 description = "Plugin for NEMO allowing creation, rendering and approval of custom forms for users/staff"
 keywords = ["NEMO"]
 readme = "README.md"
@@ -10,7 +10,6 @@ classifiers = [
     "Environment :: Web Environment",
     "Intended Audience :: Science/Research",
     "Intended Audience :: System Administrators",
-    "License :: Public Domain",
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Framework :: Django :: 5.2",
@@ -23,8 +22,9 @@ classifiers = [
 requires-python = ">=3.11"
 dependencies = [
     "django",
-    "pypdf==7.1.1",
+    "pypdf==7.4.2",
 ]
+license = "NIST-Software"
 license-files = ["LICENSE"]
 
 [project.urls]
