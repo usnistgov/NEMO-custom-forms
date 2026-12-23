@@ -24,7 +24,7 @@ Test python 3.12:
 
 Test python 3.13:
   <<: *test
-  image: python:3.13
+  image: python:3.13-slim
 
 Test python 3.14:
   <<: *test
